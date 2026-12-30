@@ -1,0 +1,31 @@
+name: LibreOffice support deadline
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 1,15 * *'
+permissions: {}
+
+jobs:
+  check:
+    if: github.repository == 'ScientFactory/scient-toolchains'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      LINE: '26.8'
+      # Source: https://wiki.documentfoundation.org/ReleasePlan/26.8#End_of_Life
+      END_OF_LIFE: '2027-06-13'
+      WARN_DAYS: '120'
+    steps:
+      - name: Fail in advance of the end of upstream support
+        shell: bash
+        run: |
+          days=$(jq -nr '(env.END_OF_LIFE + "T00:00:00Z" | fromdate) / 86400 - (now / 86400 | floor)')
+          [[ $days =~ ^-?[0-9]+$ ]]
+          if (( days < 0 )); then
+            echo "::error::LibreOffice $LINE support ended on $END_OF_LIFE. Move the mirror to a supported release."
+            exit 1
+          elif (( days <= WARN_DAYS )); then
+            echo "::error::LibreOffice $LINE support ends on $END_OF_LIFE, in $days days. Plan the mirror upgrade."
+            exit 1
+          fi
+          echo "LibreOffice $LINE is supported until $END_OF_LIFE, $days days from now."

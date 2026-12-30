@@ -16,4 +16,4 @@ while read -r digest bytes url; do
     exit 1
   fi
   printf '%s\t%s\tsha256:%s\n' "$name" "$bytes" "$digest"
-done < libreoffice-26.2.4.2.txt
+done < libreoffice-26.8.4.txt
