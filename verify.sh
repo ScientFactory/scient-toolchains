@@ -10,9 +10,10 @@ while read -r digest bytes url; do
     echo "Missing or wrong size: $name" >&2
     exit 1
   fi
-  printf '%s  %s\n' "$digest" "$file" | sha256sum --check --status || {
+  actual=$(sha256sum < "$file")
+  if [[ ${actual%% *} != "$digest" ]]; then
     echo "Wrong SHA-256: $name" >&2
     exit 1
-  }
+  fi
   printf '%s\t%s\tsha256:%s\n' "$name" "$bytes" "$digest"
 done < libreoffice-26.2.4.2.txt
