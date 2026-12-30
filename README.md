@@ -23,7 +23,8 @@ A maintainer can run **Mirror LibreOffice** on `main` using GitHub Actions.
 It takes no inputs and downloads from the original archive. Every file must pass
 both checks before a draft is created. The workflow then verifies GitHub's
 uploaded sizes and digests before publishing. It never replaces a release.
-If an upload fails, inspect the unpublished draft before retrying.
+A rerun stops if the tag already has a release or draft. After a failed upload,
+inspect and discard only the failed, unpublished draft before retrying.
 
 For a local check on Linux, put the four original files under their exact names
 in an empty directory and run `bash verify.sh /path/to/directory`. A successful

@@ -7,7 +7,7 @@ jobs:
   mirror:
     if: github.repository == 'ScientFactory/scient-toolchains' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 110
     permissions:
       contents: write
     env:
@@ -16,6 +16,16 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Refuse an existing draft or published release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' > tags.txt
+          if grep -Fxq "$TAG" tags.txt; then
+            echo "A release or draft already exists for $TAG. Inspect it before proceeding." >&2
+            exit 1
+          fi
       - name: Fetch upstream installers and verify every pin
         shell: bash
         run: |
@@ -23,7 +33,8 @@ jobs:
           while read -r _ bytes url; do
             [[ $url == https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.4.2/* ]]
             curl --fail --silent --show-error --proto '=https' --max-filesize "$bytes" \
-              --connect-timeout 15 --max-time 300 --retry 2 --retry-max-time 120 \
+              --connect-timeout 15 --max-time 600 --speed-limit 1024 --speed-time 60 \
+              --retry 2 --retry-max-time 660 \
               --output "archives/${url##*/}" "$url"
           done < "$TAG.txt"
           bash verify.sh "$PWD/archives" | LC_ALL=C sort > expected.tsv
@@ -34,11 +45,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sed '/^## Publishing/,$d' README.md > notes.md
-          gh release create "$TAG" archives/* --draft --target "$GITHUB_SHA" \
-            --title 'LibreOffice 26.2.4.2' --notes-file notes.md
-          id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
-          gh api "repos/$GITHUB_REPOSITORY/releases/$id" \
-            --jq 'select(.draft) | .assets[] | [.name, .size, .digest] | @tsv' \
-            | LC_ALL=C sort > uploaded.tsv
-          diff -u expected.tsv uploaded.tsv
-          gh release edit "$TAG" --draft=false
+          releases="repos/$GITHUB_REPOSITORY/releases"
+          id=$(gh api "$releases" -X POST -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+            -f name='LibreOffice 26.2.4.2' -F body=@notes.md -F draft=true --jq '.id')
+          [[ $id =~ ^[0-9]+$ ]]
+          for file in archives/*; do
+            curl --silent --show-error --fail --max-time 300 --request POST \
+              --header "Authorization: Bearer $GH_TOKEN" --header "Content-Type: application/octet-stream" \
+              --upload-file "$file" --output /dev/null \
+              "https://uploads.github.com/$releases/$id/assets?name=${file##*/}"
+          done
+          gh api "$releases/$id" | jq -r --arg tag "$TAG" --arg commit "$GITHUB_SHA" '
+            select(.draft and .tag_name == $tag and .target_commitish == $commit) |
+            .assets[] | [.name, .size, .digest, .state] | @tsv' | LC_ALL=C sort > uploaded.tsv
+          sed $'s/$/\tuploaded/' expected.tsv | diff -u - uploaded.tsv
+          gh api "$releases/$id" -X PATCH -F draft=false --silent
