@@ -1,0 +1,4 @@
+1629464ee5531ffc20f22a9136ec0161931de99d79ca0013e5cab547117dcf5d 301958954 https://download.documentfoundation.org/libreoffice/stable/26.8.4/mac/aarch64/LibreOffice_26.8.4_MacOS_aarch64.dmg
+3d441e6f88cbbd2117343617172c48c1b0c5804346c078ec1934fbb73fbe401d 310531298 https://download.documentfoundation.org/libreoffice/stable/26.8.4/mac/x86_64/LibreOffice_26.8.4_MacOS_x86-64.dmg
+ee44cbdb322e78eb730ccc4f6a3363443f71918b8ac7970dd3297a44da4588db 376360960 https://download.documentfoundation.org/libreoffice/stable/26.8.4/win/x86_64/LibreOffice_26.8.4_Win_x86-64.msi
+85f94dd96f82406b84270e3818666ef3a906a5963105fcf4c8e7724d3e6bff75 222768289 https://download.documentfoundation.org/libreoffice/stable/26.8.4/deb/x86_64/LibreOffice_26.8.4_Linux_x86-64_deb.tar.gz

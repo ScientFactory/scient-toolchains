@@ -1,7 +1,7 @@
 name: Mirror LibreOffice
 on: workflow_dispatch
 permissions: {}
-concurrency: mirror-libreoffice-26-2-4-2
+concurrency: mirror-libreoffice-26-8-4
 
 jobs:
   mirror:
@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: write
     env:
-      TAG: libreoffice-26.2.4.2
+      TAG: libreoffice-26.8.4
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -31,10 +31,12 @@ jobs:
         run: |
           mkdir archives
           while read -r _ bytes url; do
-            [[ $url == https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.4.2/* ]]
-            curl --fail --silent --show-error --proto '=https' --max-filesize "$bytes" \
+            [[ $url == https://download.documentfoundation.org/libreoffice/stable/26.8.4/* ]]
+            # The official host redirects to a mirror. Follow only HTTPS; the pins decide what is accepted.
+            curl --fail --silent --show-error --location --max-redirs 5 \
+              --proto '=https' --proto-redir '=https' --max-filesize "$bytes" \
               --connect-timeout 15 --max-time 600 --speed-limit 1024 --speed-time 60 \
-              --retry 2 --retry-max-time 660 \
+              --retry 2 --retry-all-errors --retry-max-time 660 \
               --output "archives/${url##*/}" "$url"
           done < "$TAG.txt"
           bash verify.sh "$PWD/archives" | LC_ALL=C sort > expected.tsv
@@ -47,7 +49,7 @@ jobs:
           sed '/^## Publishing/,$d' README.md > notes.md
           releases="repos/$GITHUB_REPOSITORY/releases"
           id=$(gh api "$releases" -X POST -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
-            -f name='LibreOffice 26.2.4.2' -F body=@notes.md -F draft=true --jq '.id')
+            -f name='LibreOffice 26.8.4' -F body=@notes.md -F draft=true --jq '.id')
           [[ $id =~ ^[0-9]+$ ]]
           for file in archives/*; do
             curl --silent --show-error --fail --max-time 300 --request POST \
